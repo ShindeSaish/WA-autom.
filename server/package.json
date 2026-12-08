@@ -1,0 +1,14 @@
+{
+  "name": "wa-automation-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "cd .. && npm --prefix client install && npm --prefix client run build && mkdir -p dist && cp -r ../client/dist/* dist/"
+  },
+  "dependencies": {
+    "@netlify/server": "^0.6.0",
+    "express": "^5.1.0",
+    "ws": "^8.18.0"
+  }
+}

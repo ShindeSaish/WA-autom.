@@ -70,8 +70,16 @@ export function createApp({ dbPath } = {}) {
   app.use("/api", webhooksRouter);
   app.use("/", webhooksRouter); // Enables /r/:recipientId click-tracking links
 
-  const distDir = path.join(process.cwd(), "client", "dist");
-  if (fs.existsSync(distDir)) {
+  const candidateDirs = [
+    path.join(process.cwd(), "client", "dist"),
+    path.join(process.cwd(), "dist"),
+    path.join(process.cwd(), "..", "client", "dist"),
+    path.resolve(fileURLToPath(new URL("../client/dist", import.meta.url))),
+    path.resolve(fileURLToPath(new URL("../../client/dist", import.meta.url))),
+    path.resolve(fileURLToPath(new URL("../dist", import.meta.url))),
+  ];
+  const distDir = candidateDirs.find((d) => fs.existsSync(d) && fs.existsSync(path.join(d, "index.html")));
+  if (distDir) {
     app.use(express.static(distDir));
     app.get(/^(?!\/api\/|\/webhook\/|\/r\/|\/ws).*/, (_req, res) => {
       res.sendFile(path.join(distDir, "index.html"));

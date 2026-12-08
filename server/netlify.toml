@@ -1,0 +1,10 @@
+[build]
+  base = "."
+  command = "cd .. && npm --prefix client install && npm --prefix client run build && mkdir -p dist && cp -r ../client/dist/* dist/"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[server]
+  path = "/*"
