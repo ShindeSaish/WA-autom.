@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 let dbInstance = null;
 
@@ -30,12 +31,31 @@ function ensureColumn(db, table, column, definition) {
 
 export function getDb(dbPath) {
   if (dbInstance && !dbPath) return dbInstance;
-  const resolved =
-    dbPath ||
-    process.env.WA_DB_PATH ||
-    path.join(process.cwd(), "data", "wa-automation.sqlite");
+  let resolved = dbPath || process.env.WA_DB_PATH;
+  if (!resolved) {
+    if (process.env.NETLIFY || process.env.NODE_ENV === "production") {
+      resolved = path.join("/tmp", "wa-automation.sqlite");
+    } else {
+      resolved = path.join(process.cwd(), "data", "wa-automation.sqlite");
+    }
+  }
   if (resolved !== ":memory:") {
     fs.mkdirSync(path.dirname(resolved), { recursive: true });
+    if (resolved.startsWith("/tmp") && !fs.existsSync(resolved)) {
+      const candidates = [
+        path.join(process.cwd(), "data", "wa-automation.sqlite"),
+        path.join(process.cwd(), "..", "data", "wa-automation.sqlite"),
+        path.resolve(fileURLToPath(new URL("../data/wa-automation.sqlite", import.meta.url))),
+      ];
+      const seedFile = candidates.find((f) => fs.existsSync(f));
+      if (seedFile) {
+        try {
+          fs.copyFileSync(seedFile, resolved);
+        } catch {
+          // ignore copy error and let seedDefaults initialize schema
+        }
+      }
+    }
   }
   const db = new DatabaseSync(resolved);
   db.exec("PRAGMA journal_mode = WAL;");
